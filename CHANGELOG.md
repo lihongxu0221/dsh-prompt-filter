@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-06
+
+### Compatibility
+
+- Revalidated against DeepSeek Harness `da0d9842537f4ce472691d53ad9467eaa5a0b0a8` (`0.2.3-alpha.4`), 737 commits ahead of the previous baseline `841f76d3c51966375ebed9b25512ebce4ac02079` (`0.2.3-alpha.3`); no plugin code change was required for this sync.
+- `GenerateOptions`, the `StreamChunk` union (`tool-call-delta`, `block-end`, `finish` at `packages/llm/llm/src/types.ts:496-504`), `projectToolUpdates`/`toolDeclarations`, and `packages/llm/llm/src/types.ts`/`content.ts` have no diff between the baselines. `packages/core/agent/src/runtime-types.ts` is unchanged, so the `agent/request-error` payload `{ agent, turn, step, provider, failure, retryPolicy, signal }` keeps its shape; `agent.ts` only moved `canonicalHeader`/`headerEquals` into `dsh-session-store`.
+- Vendored `cordis` moved `4.2.0-alpha.2 → 4.2.0-alpha.3` (cordiverse/cordis#242, #396): `Hook` gained a `removed` flag, `unregister` marks it before splicing, `emit()` now collects listener throws into an `AggregateError` instead of stopping at the first, and `waterfall()` skips hooks removed before their turn. `prepend` ordering and the `llm/stream`/`agent/request-error` waterfall semantics the plugin relies on are preserved, including the prepended `agent/request-error` veto that returns `undefined` without calling `next()`.
+- `llm-retry` (`packages/llm/llm-retry/src/index.ts`) deleted its manual `lifetime.signal.aborted` stale-callback guard because the new cordis skips removed waterfall hooks; the retry decision order is unchanged.
+- Client side: `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts` shows only line-number and reference updates; `main`, `sidebar.panellist`, `settings.section`, `settings.section.icon`, `plugins.row.config`, and `plugins.bundle.config` keep their names and signatures, as do the `locale`, `configForms`, `layout`, and `commandUi` services. `ClientModuleLoader.load(registration)` and `DshClientModuleManifest` are unchanged — modules added a provided-module-id resolution branch (type surface identical), so `window.__ModuleLoader__.load` registration works as before.
+- `settings.configure(presentation, owner)` (`packages/settings/settings/src/index.ts:266`) and the `cordis.patch.yml` `insert`/`PatchOptions` format (`packages/boot/plugin-manager/src/patch.ts`, no diff) are unchanged; `vendor/loader` `1.2.0-alpha.3` keeps the `loader/volatile-update` event (`vendor/loader/src/index.ts:34`). `@deepseek-ai/schemastery` moved to `3.20.0-alpha.3`, still inside the declared `>=3.18.4 <4` peer range.
+- Default `nameMap` targets were re-checked: `plugin_manager` (`packages/boot/plugin-manager/src/tools.ts`) and the `skill` tool (`packages/skill/tool-skill/src/index.ts`) still exist upstream, and every `ops_*`, `acp_*`, `session_event_*` tool id and the four skill ids in `nameMap` remain present on the installed tool surface.
+
 ## [0.4.0] - 2026-11-25
 
 ### Changed
