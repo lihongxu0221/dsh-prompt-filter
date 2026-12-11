@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-12
+
+### Compatibility
+
+- Revalidated against DeepSeek Harness `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90` (`0.3.0-alpha.1`), 744 commits ahead of the previous baseline `da0d9842537f4ce472691d53ad9467eaa5a0b0a8` (`0.2.3-alpha.4`); no plugin code change was required for this sync.
+- `packages/llm/llm/src` only changed doc comments in `types.ts`: `llm/stream` (`index.ts:78`), `GenerateOptions` (`messages`, `tools`, `toolHistory`, `sessionId` at `types.ts:576-599`), the `StreamChunk` variants (`tool-call-delta`, `block-end`, `finish` at `types.ts:500-504`), and `projectToolUpdates`/`toolDeclarations` in `content.ts` are unchanged. `llm-retry` sources and the `agent/request-error` payload `{ agent, turn, step, provider, failure, retryPolicy, signal }` (`packages/core/agent/src/runtime-types.ts`) are unchanged, so the retry decision order and the prepended veto behave as before.
+- `agent-loop` removed its declarative `agents` config (`agents?: never`, the `agent-loop/config-start-failed` event, and `configuredAgentIdentities`) and now registers a plain factory through `ctx.agents.setFactory`. The plugin never configured `agentLoop.agents`; it only reads `ctx.agents.get(sessionId)?.session?.header`, and `AgentRegistry.get(id)` (`packages/core/agent/src/index.ts:648`) still returns the bare `Agent`.
+- `SessionOrigin` widened from `'subagent' | 'side'` to `'subagent' | 'side' | 'rewind'` (`packages/core/session/src/types.ts:154`). A rewind child (`packages/experimental/client-ui-rewind/src/fork.ts`) takes its source's place and is used like an ordinary Session; `isSubagentHeader` still only treats `origin === 'subagent'` or `delegationDepth > 0` as a subagent, so rewind sessions are filtered like main sessions without a change.
+- Tool definitions renamed the execution field `environment` → `host` (`packages/core/tools/src`, `ToolHostMode`, `HOST_UNSUPPORTED`), and `renderSkillContent` may append ` on host "<id>"` to the skill base-directory line. The plugin reads neither field nor rewrites skill bodies; the `skill` tool keeps its id and `name` argument, so inbound skill-id restoration is unaffected.
+- Vendored `cordis` `4.2.0-alpha.4`, `loader` `1.2.0-alpha.4`, and `schemastery` `3.20.0-alpha.4` only bumped package versions, so `prepend`/`waterfall` and `loader/volatile-update` are unchanged and schemastery stays inside the declared `>=3.18.4 <4` peer range. `settings.configure(presentation, owner)` only gained doc edits, and the `cordis.patch.yml` `PatchOptions` format (`packages/boot/plugin-manager/src/patch.ts`) has no diff; `listBundles({ names })` is additive.
+- Client side: `slot-catalog.ts` still declares `main`, `sidebar.panellist`, `settings.section`, `settings.section.icon`, `plugins.row.config`, and `plugins.bundle.config` with the same signatures; the `locale`, `configForms`, `layout.selectPanel`, and `commandUi` services keep their shape, and every injected client package keeps its name (now `0.3.0-alpha.1`). `ui-plugin-manager` dropped its own `settings.section` link, which this plugin does not use.
+- The default `stripLines` anchors and `nameMap` targets were re-checked: every stripped identity line still appears upstream, and `plugin_manager`, `skill`, every `ops_*`, `acp_*`, `session_event_*` tool id and the four skill ids remain present.
+
 ## [0.4.1] - 2026-12-06
 
 ### Compatibility
