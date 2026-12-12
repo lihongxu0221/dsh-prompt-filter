@@ -59,7 +59,8 @@
               # Rewrite `<available_skills>` catalog text and ids.
               skillCatalog: true
             stripLines:
-              - pattern: You are an AI agent, powered by DeepSeek Harness.
+              - pattern: '^\s*You are an AI agent,? powered by .+\.\s*$'
+                regex: true
               - pattern: The runtime context names the DeepSeek Harness implementation checkout.
                 mode: paragraph
               - pattern: You are interacting with the user through the DeepSeek Harness Web GUI

@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-13
+
+### Fixed
+
+- The shipped default rule in `cordis.patch.yml` now strips the upstream harness identity line. Its first `stripLines` entry was the literal `You are an AI agent, powered by DeepSeek Harness.`, with a comma that came in with 6c43814. DSH emits `You are an AI agent powered by DeepSeek Harness.` without one (section `harness:identity`, `packages/core/system-prompt/src/index.ts:523`), so the entry never matched. `replace` then rewrote the line to `You are an AI agent powered by the agent.`, and that text still reached gemini/claude requests. The entry now uses the regex that `FALLBACK_RULES` and both examples already use, `^\s*You are an AI agent,? powered by .+\.\s*$`, which matches both spellings. A profile whose `cordis.patch.yml` row for `dsh-prompt-filter` carries its own copy of the rules keeps the old literal until that copy is edited. This also corrects the 0.4.2 note that every stripped identity line still appeared upstream: the comma spelling never did.
+- `test/fixture.js` now uses the real upstream sentence. The new `test/shipped-rules.test.js` runs the `stripLines` of the shipped `cordis.patch.yml` through the rule compiler and checks them against `FALLBACK_RULES`, so a drifting anchor fails a test (both cases fail against the previous patch).
+
+### Compatibility
+
+- Revalidated against DeepSeek Harness `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87` (`0.3.0-rc.1`, release commit `b0b57bb6ac`), 21 commits (15 non-merge) ahead of the previous baseline `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90` (`0.3.0-alpha.1`). No host or client plugin code change was required.
+- The sources of `packages/llm/llm`, `llm-retry`, `core/agent`, `core/agent-loop`, `core/session`, `core/tools`, `settings/settings`, `boot/plugin-manager`, `vendor/cordis` and `vendor/loader` have no diff between the baselines. That covers `llm/stream`, `GenerateOptions` (`messages`, `tools`, `toolHistory`), the `StreamChunk` variants (`tool-call-delta`, `block-end`, `finish`), `projectToolUpdates`/`toolDeclarations`, the `agent/request-error` payload, the `llm-retry` decision order, `prepend`/`waterfall`, `loader/volatile-update`, `settings.configure(presentation, owner)` and the `PatchOptions` format. All of them behave as before.
+- The vendored `cordis` `4.2.0`, `loader` `1.2.0` and `schemastery` `3.20.0` left prerelease with package-version changes only. `schemastery` `3.20.0` satisfies the `>=3.18.4 <4` peer range without prerelease matching. The plugin declares neither `engines.dsh` nor a `@deepseek-ai/dsh*` peer, so the unchanged compatibility gate (`packages/boot/app-boot/src/plugin-compatibility.ts`) accepts it on `0.3.0-rc.1`.
+- The breaking upstream change `3b13fbfb3b` removed `@deepseek-ai/dsh-client-ui-rewind`, `ctx.rewind` and the `rewind` Remote (`packages/extensions/cordis-host-runner/src/api-catalog.ts`). The plugin uses none of them. `SessionOrigin` still lists `'rewind'` (`packages/core/session/src/types.ts:154`), so existing rewind sessions stay readable and `isSubagentHeader` still filters them as main sessions.
+- Client side: `slot-catalog.ts` dropped the rewind occupants and added the keyed slot `conversation.session.panel.activity.item.actions`. `main`, `sidebar.panellist`, `settings.section`, `settings.section.icon`, `plugins.row.config` and `plugins.bundle.config` are untouched. The `ui-settings` and `ui-plugin-manager` sources have no diff, and every injected client package keeps its name (now `0.3.0-rc.1`). `HoverCard` only changed its dwell behaviour, and the plugin does not use it.
+- `pnpm-lock.yaml` only lost the `client-ui-rewind` importer; no third-party dependency changed. The other commits in the range (computer-use animations and preferences, app-cast preview dismissal, session-panel activity actions, desktop helper cleanup) touch nothing the plugin hooks.
+
 ## [0.4.2] - 2026-12-12
 
 ### Compatibility
