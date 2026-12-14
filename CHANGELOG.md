@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-15
+
+### Compatibility
+
+- Revalidated against DeepSeek Harness `5cbf6b8d614020bb10f4c1343b0f26c61a40767f` (`0.3.0-rc.2`, release commit `694d792285`), 108 commits (70 non-merge) ahead of the previous baseline `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87` (`0.3.0-rc.1`). No host or client plugin code change was required.
+- The sources of `packages/llm/llm`, `llm-retry`, `core/session`, `core/system-prompt`, `settings/settings`, `boot/plugin-manager`, `skill/tool-skill`, `vendor/cordis`, `vendor/loader` and `vendor/schemastery`, plus `packages/core/agent/src/runtime-types.ts` and `packages/boot/app-boot/src/plugin-compatibility.ts`, have no diff between the baselines. `llm/stream`, `GenerateOptions` (`messages`, `tools`, `toolHistory`), the `StreamChunk` variants (`tool-call-delta`, `block-end`, `finish`), `projectToolUpdates`/`toolDeclarations`, the `agent/request-error` payload, the `llm-retry` decision order, `prepend`/`waterfall`, `loader/volatile-update`, `settings.configure(presentation, owner)` and the `PatchOptions` format behave as before. `core/tools/src/contracts.ts` only changed a doc link.
+- `AgentRegistry.register(agent)` was removed from `@deepseek-ai/dsh-agent` and moved to the test kit (`9cdde3d782`, `f64ef0b8bf`). The plugin never calls it; it only reads `ctx.agents.get(sessionId)?.session?.header`, and `get(id: SessionId): Agent | undefined` (`packages/core/agent/src/index.ts:621`) is unchanged. `agent-loop` now accepts and ignores a legacy `agents` config with a warning (`fa95a067ea`); the plugin never set it.
+- Computer Use moved from `packages/experimental` to `packages/computer-use`, and the retired `@deepseek-ai/dsh-cua-bundle` is migrated at profile load (`packages/boot/app-boot/src/migrate-cua.ts`). The migration only runs when that bundle is selected and only adds or edits the `cua-runtime`/`ui-cua` rows, so the `dsh-prompt-filter` row is left as written. `llm-pi-ai` moved to `@earendil-works/pi-ai` `1.10.0` and defaults missing image limits to 2000 px; that happens inside the adapter, after the plugin's `llm/stream` hook, and the plugin does not rewrite image blocks.
+- Client side: `slot-catalog.ts` added the `conversation.hero.headline` (hoc) and `plugins.item.control` (keyed) slots and changed only Computer Use occupants; no slot was removed. `main`, `sidebar.panellist`, `settings.section`, `settings.section.icon`, `plugins.row.config` and `plugins.bundle.config` are untouched. `ui-plugin-manager` added `pluginNavigation.openItem(id)` and row icons for built-in item cards, which do not affect bundle rows; `ui-settings` only changed a comment. Every injected client package keeps its name (now `0.3.0-rc.2`).
+- `pnpm-lock.yaml` changed `pi-ai`, added `yaml` for `app-boot`, and moved the Computer Use links; none of these is a plugin dependency. `schemastery` stays `3.20.0`, inside the `>=3.18.4 <4` peer range.
+- The default rule was re-checked: the identity line is still `You are an AI agent powered by DeepSeek Harness.` (`packages/core/system-prompt/src/index.ts:523`), and every other `stripLines` anchor appears in the same upstream files as before. `plugin_manager` and the `session_event_*` tools are still defined, as are the skills `dsh-doc`, `diagnose-windows-sandbox-acl`, `dsh-badge` (`packages/experimental/skill-badge/src/index.ts`) and `official-plugins` (`packages/extensions/plugin-recommendations/src/skill.ts`). The `ops_*` and `acp_*` tool ids are not defined in the upstream repository at either baseline, so this range cannot change them.
+
 ## [0.4.3] - 2026-12-13
 
 ### Fixed
