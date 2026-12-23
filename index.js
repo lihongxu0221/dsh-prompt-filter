@@ -9,7 +9,7 @@
  * `llm.stream()`. The listener is prepended, so every other `llm/stream`
  * listener runs exactly once (on the inner dispatch) instead of twice.
  *
- * Retry: `agent/request-error` is also prepended, because `dsh-llm-retry`
+ * Retry: `agent/request-finish` is also prepended, because `dsh-llm-retry`
  * decides to retry a RATE_LIMIT failure without consulting downstream
  * listeners; a downstream veto would never be asked.
  *
@@ -245,21 +245,25 @@ export function apply(ctx, rawConfig) {
     return rule.names.size > 0 ? restoreStream(stream, rule) : stream
   }, { prepend: true })
 
-  ctx.on('agent/request-error', (payload, next) => {
+  ctx.on('agent/request-finish', (payload, next) => {
     const current = state
     if (!current.active) return next()
     const config = current.config
 
-    const failure = payload?.failure
+    // Every finished attempt enters this waterfall; only error/aborted
+    // finishes carry a failure, and only those can be retried by llm-retry.
+    const reason = payload?.reason
+    if (reason?.kind !== 'error' && reason?.kind !== 'aborted') return next()
+    const failure = reason.failure
     if (failure === null || typeof failure !== 'object') return next()
 
     const session = payload?.agent?.session
     if (!config.applyToSubagents && isSubagentHeader(session?.header)) return next()
 
-    // Newer runtimes include provider in the request-error payload. Validate it
-    // against the cached outgoing request, while accepting older payloads that
-    // omit the field for backward compatibility.
-    const info = modelForSession(session?.id, payload?.provider)
+    // The finish payload carries the call config; validate its provider against
+    // the cached outgoing request so a stale session entry cannot veto a
+    // different provider's attempt.
+    const info = modelForSession(session?.id, payload?.config?.provider)
     if (info === undefined) return next()
 
     const rule = current.rules.find((candidate) => matchModel(candidate.matchers, info))

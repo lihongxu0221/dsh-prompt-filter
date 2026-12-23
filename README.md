@@ -311,7 +311,7 @@ node scripts/audit-trace.mjs "$DSH_HOME/dsh-prompt-filter/trace/<file>.json"
 1. `node --test` 全绿（纯 JS 逻辑，与 DSH 版本无关）。
 2. 在 `Code` 仓库确认这几个位置未变：
    - `packages/llm/llm/src/index.ts` 的 `llm/stream` waterfall 与 `stream(options)`；
-   - `packages/core/agent/src/runtime-types.ts` 的 `agent/request-error` 签名与 `RequestErrorAction`；
+   - `packages/core/agent/src/runtime-types.ts` 的 `agent/request-finish` 签名与 `RequestFinishAction`/`RequestFinishPayload`（`reason.failure`、`config.provider`）；
    - `packages/llm/llm-retry/src/index.ts` 的 `recover()` 顺序（决定否决是否仍需 prepend）；
    - `packages/core/session/src/types.ts` 的 `SessionHeader.origin/delegationDepth`；
    - `packages/llm/llm/src/message.ts` 的 `ContentBlock` 形状（新增 block 类型时确认过滤逻辑不受影响）。

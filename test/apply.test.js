@@ -115,16 +115,17 @@ test('a disabled config keeps pass-through listeners and never filters', () => {
   apply(ctx, { ...configOf(), enabled: false })
   // The listeners stay registered so a later GUI save can turn filtering back
   // on without restarting the plugin; they must not touch the request.
-  assert.deepEqual([...listeners.keys()].sort(), ['agent/request-error', 'llm/stream', 'loader/volatile-update'])
+  assert.deepEqual([...listeners.keys()].sort(), ['agent/request-finish', 'llm/stream', 'loader/volatile-update'])
 
   listeners.get('llm/stream').listener(optionsOf(), () => {})
   assert.equal(calls.length, 0)
 
-  const veto = listeners.get('agent/request-error')
+  const veto = listeners.get('agent/request-finish')
   let nextCalls = 0
   const action = veto.listener({
     agent: { session: { id: 'session-1', header: { isSeeded: true } } },
-    failure: { code: 'RATE_LIMIT', message: 'Resource has been exhausted' },
+    reason: { kind: 'error', failure: { code: 'RATE_LIMIT', message: 'Resource has been exhausted' } },
+    config: { provider: 'magpie' },
   }, () => { nextCalls += 1; return undefined })
   assert.equal(action, undefined)
   assert.equal(nextCalls, 1)
@@ -146,37 +147,46 @@ test('the noRetryOn veto stops identical retries for the matching model', () => 
   apply(ctx, configOf())
   // The model is remembered from the outgoing request.
   listeners.get('llm/stream').listener(optionsOf(), () => {})
-  const veto = listeners.get('agent/request-error')
+  const veto = listeners.get('agent/request-finish')
   assert.equal(veto.options.prepend, true)
 
   const payload = {
     agent: { session: { id: 'session-1', header: { isSeeded: true } } },
-    provider: 'magpie',
-    failure: { code: 'RATE_LIMIT', status: 429, message: 'Resource has been exhausted (e.g. check quota).' },
+    config: { provider: 'magpie' },
+    reason: {
+      kind: 'error',
+      failure: { code: 'RATE_LIMIT', status: 429, message: 'Resource has been exhausted (e.g. check quota).' },
+    },
   }
   let nextCalls = 0
   const action = veto.listener(payload, () => { nextCalls += 1; return undefined })
   assert.equal(action, undefined)
   assert.equal(nextCalls, 0)
 
-  const unrelated = { ...payload, failure: { code: 'SERVER', message: 'bad gateway' } }
+  const unrelated = { ...payload, reason: { kind: 'error', failure: { code: 'SERVER', message: 'bad gateway' } } }
   veto.listener(unrelated, () => { nextCalls += 1 })
   assert.equal(nextCalls, 1)
 
-  const differentProvider = { ...payload, provider: 'other-provider' }
+  const differentProvider = { ...payload, config: { provider: 'other-provider' } }
   veto.listener(differentProvider, () => { nextCalls += 1 })
   assert.equal(nextCalls, 2, 'a stale session cache must not veto a different provider')
+
+  // Successful attempts (stop/tool-calls) carry no failure and pass through.
+  const completed = { ...payload, reason: { kind: 'stop' } }
+  veto.listener(completed, () => { nextCalls += 1 })
+  assert.equal(nextCalls, 3, 'a completed attempt must never be vetoed')
 })
 
 test('applyToSubagents false lets a subagent retry normally', () => {
   const { ctx, listeners } = makeCtx()
   apply(ctx, { ...configOf(), applyToSubagents: false })
   listeners.get('llm/stream').listener(optionsOf(), () => {})
-  const veto = listeners.get('agent/request-error')
+  const veto = listeners.get('agent/request-finish')
   let nextCalls = 0
   veto.listener({
     agent: { session: { id: 'session-1', header: { origin: 'subagent', parentSession: 'p' } } },
-    failure: { code: 'RATE_LIMIT', message: 'Resource has been exhausted' },
+    config: { provider: 'magpie' },
+    reason: { kind: 'error', failure: { code: 'RATE_LIMIT', message: 'Resource has been exhausted' } },
   }, () => { nextCalls += 1 })
   assert.equal(nextCalls, 1)
 })
